@@ -75,6 +75,29 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .identity h1 { margin: 0; font-size: 25px; line-height: 1.2; font-weight: 770; letter-spacing: -.025em; }
 .status { min-height: 19px; margin-top: 3px; color: var(--muted); font-size: 13px; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+#mobile-more, #mobile-layout, .mobile-editor-dialog { display: none; }
+#mobile-more { position: relative; }
+#mobile-more > summary { display: grid; place-items: center; min-height: 44px; padding: 8px 10px; list-style: none; border: 1px solid var(--control-line); border-radius: 8px; background: #fff; font-weight: 700; }
+#mobile-more > summary::-webkit-details-marker { display: none; }
+.mobile-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: 220px; padding: 7px; display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px #18382922; }
+.mobile-menu .action { justify-content: flex-start; background: #fff; color: var(--ink); border: 0; }
+.mobile-summary { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 0 10px; font-size: 14px; color: var(--muted); }
+.mobile-summary strong { color: var(--ink); font-size: 17px; }
+.mobile-columns, .mobile-pen-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.mobile-columns { padding: 0 2px 7px; color: var(--muted); font-size: 14px; font-weight: 700; }
+.mobile-pen-row { margin-bottom: 8px; align-items: stretch; }
+.mobile-pen { min-width: 0; padding: 8px; border: 1px solid #cfddd3; border-radius: 8px; background: #fff; }
+.mobile-pen[data-selected] { border-color: #377456; background: #f2f7f3; }
+.mobile-pen-title { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-bottom: 3px; }
+.mobile-pen-title button { min-height: 36px; padding: 3px 6px; font-size: 14px; border: 0; background: #edf2ed; }
+.mobile-pen-title .mobile-memo { font-size: 12px; color: #684717; background: #fbf0d9; }
+.mobile-animal { margin: 4px 0 3px; font-size: 14px; font-weight: 780; line-height: 1.4; overflow-wrap: anywhere; }
+.mobile-group + .mobile-group { margin-top: 8px; padding-top: 5px; border-top: 1px solid #dce5dd; }
+.mobile-term { margin: 4px 0; font-size: 14px; line-height: 1.45; font-weight: 600; overflow-wrap: anywhere; }
+.mobile-term .swatch { width: 9px; height: 9px; margin-right: 4px; }
+.mobile-pen-note { margin: 7px 0 0; padding-top: 6px; border-top: 1px solid var(--line); white-space: pre-wrap; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.mobile-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mobile-editor-head h2 { margin: 0; }
 .shared-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .shared-tools[hidden] { display: none; }
 .shared-actions { margin-top: 10px; }
@@ -200,30 +223,42 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
   .settings summary, .setting-fields { padding-inline: 15px; }
 }
 @media (max-width: 770px) {
+  body { display: block; height: auto; min-height: 100dvh; }
   .wrap { padding-inline: 12px; }
-  .masthead .wrap { flex-wrap: wrap; gap: 8px; padding-block: 8px; }
-  .identity h1 { font-size: 22px; }
-  .workspace {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "bar bar" "legend toggle" "preview preview";
-    grid-template-rows: auto auto minmax(0, 1fr);
-    column-gap: 7px;
-  }
+  .masthead .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; padding-block: 10px; align-items: center; }
+  .identity { gap: 0; }
+  .identity .mark { display: none; }
+  .identity h1 { font-size: 18px; }
+  .status { font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; margin-top: 4px; }
+  .tools { gap: 6px; align-items: start; }
+  .shared-tools { gap: 0; }
+  .tools .action { padding-inline: 10px; font-size: 14px; min-height: 44px; }
+  #mobile-more { display: block; }
+  .workspace { display: flex; flex-direction: column; gap: 8px; padding-block: 8px 20px; }
+  .workspace > .workspace-bar { display: none; }
+  .preview { display: block; width: 100%; order: 2; }
   .sidebar { display: contents; }
-  .feed-legend { grid-area: legend; max-height: min(31dvh, 230px); }
-  #toggle-editors { grid-area: toggle; align-self: start; }
-  .editors {
-    grid-area: preview;
-    z-index: 1;
-    justify-self: end;
-    width: min(390px, 100%);
-    box-shadow: -8px 0 24px #172b2426;
-  }
-  .preview-header { padding: 7px 9px; }
-  .preview-header h2 { font-size: 17px; }
-  .tools .action { padding-inline: 9px; gap: 6px; font-size: 13px; }
-  .animal-piece { padding-inline: 7px; }
+  .feed-legend { width: calc(100% - 110px); max-height: none; order: 0; min-height: 44px; }
+  .feed-legend summary { font-size: 14px; padding: 11px 9px; }
+  #toggle-editors { width: 102px; align-self: flex-end; margin-top: -52px; min-height: 44px; order: 1; padding-inline: 7px; font-size: 14px; }
+  #toggle-editors svg { display: none; }
+  #toggle-editors span { font-size: 0; }
+  #toggle-editors span::after { content: "배치 편집"; font-size: 14px; }
+  .preview-header { padding: 11px 10px; }
+  .preview-header h2 { font-size: 19px; }
+  .preview-header > span { display: none; }
+  .canvas-frame { display: block; padding: 10px 8px 2px; overflow: visible; }
+  .sheet { display: none; }
+  #mobile-layout { display: block; width: 100%; }
+  .mobile-editor-dialog[open] { display: block; width: calc(100% - 20px); max-width: 480px; max-height: calc(100dvh - 24px); padding: 12px; overflow-y: auto; }
+  .mobile-editor-dialog .workspace-bar { display: flex; margin-bottom: 10px; }
+  .mobile-editor-dialog .workspace-bar .hint { font-size: 13px; }
+  .mobile-editor-dialog .editors { border: 0; overflow: visible; }
+  .mobile-editor-dialog .panel { padding: 12px 3px; }
+  .mobile-editor-dialog .animal-piece { min-height: 40px; padding: 5px 8px; }
   .pen-actions .remove { margin-inline-start: 0; }
+  .legend-row { grid-template-columns: minmax(87px,.68fr) minmax(0,1.32fr); }
+  .control { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }
@@ -360,6 +395,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
       </div>
       <button class="action" id="save-html" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7M9 16h6"/></svg>편집본 HTML 저장</button>
       <button class="action primary" id="save-png" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>PNG 이미지 저장</button>
+      <details id="mobile-more">
+        <summary aria-label="저장 및 내보내기 메뉴">메뉴</summary>
+        <div class="mobile-menu" id="mobile-menu"></div>
+      </details>
     </div>
   </div>
 </header>
@@ -376,7 +415,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   </div>
   <section class="preview" aria-labelledby="preview-heading">
     <header class="preview-header"><h2 id="preview-heading">축사 배치도</h2><span>우리별 급여 합계</span></header>
-    <div class="canvas-frame"><canvas class="sheet" id="poster" draggable="true" role="img" aria-label="축사 배치와 급여 기준">편집 패널을 열어 축사 칸과 급여 기준을 수정할 수 있습니다.</canvas></div>
+    <div class="canvas-frame"><canvas class="sheet" id="poster" draggable="true" role="img" aria-label="축사 배치와 급여 기준">편집 패널을 열어 축사 칸과 급여 기준을 수정할 수 있습니다.</canvas><div id="mobile-layout" aria-label="우리별 배치와 급여량"></div></div>
   </section>
   <aside class="sidebar" aria-label="급여 기준 및 편집">
     <details class="feed-legend" id="feed-legend" open>
@@ -442,6 +481,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     </section>
   </aside>
 </main>
+<dialog class="app-dialog mobile-editor-dialog" id="mobile-editor-dialog" aria-labelledby="mobile-editor-title">
+  <header class="mobile-editor-head"><h2 id="mobile-editor-title">배치 편집</h2><button id="mobile-editor-close" type="button">닫기</button></header>
+  <div id="mobile-editor-content"></div>
+</dialog>
 <dialog class="app-dialog" id="pen-memo-dialog" aria-labelledby="pen-memo-title">
   <form id="pen-memo-form">
     <h2 id="pen-memo-title">우리 메모</h2>
@@ -948,6 +991,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     editors.hidden = !open;
     editorsToggle.setAttribute("aria-expanded", String(open));
     editorsToggle.querySelector("span").textContent = open ? "편집 패널 접기" : "편집 패널 열기";
+    if (window.matchMedia("(max-width: 770px)").matches) {
+      const dialog = $("mobile-editor-dialog");
+      if (open && !dialog.open) dialog.showModal();
+      if (!open && dialog.open) dialog.close();
+    }
   }
 
   editorsToggle.addEventListener("click", () => setEditorsOpen(editors.hidden));
@@ -2052,12 +2100,126 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
 
   let previewSize = { width:posterWidth, height:0 };
 
+  function drawMobileLayout(zones) {
+    const root = $("mobile-layout");
+    const total = sides.reduce((sum, side) => sum + state.pens[side].reduce((n, pen) => n + pen.reduce((a, b) => a + b, 0), 0), 0);
+    const summary = document.createElement("div");
+    summary.className = "mobile-summary";
+    const heads = document.createElement("strong");
+    heads.textContent = "총 " + total + "마리";
+    const units = document.createElement("span");
+    units.textContent = "우리별 급여 합계";
+    summary.append(heads, units);
+    const columns = document.createElement("div");
+    columns.className = "mobile-columns";
+    sides.forEach(side => {
+      const label = document.createElement("span");
+      label.textContent = sideLabels[side] + " 우리";
+      columns.append(label);
+    });
+    const rows = [];
+    const max = Math.max(...sides.map(side => state.pens[side].length));
+    for (let index = 0; index < max; index++) {
+      const row = document.createElement("div");
+      row.className = "mobile-pen-row";
+      sides.forEach(side => {
+        const zone = zones.find(zone => zone.side === side && zone.index === index);
+        if (!zone) { row.append(document.createElement("div")); return; }
+        const pen = document.createElement("article");
+        pen.className = "mobile-pen";
+        pen.dataset.side = side;
+        pen.dataset.index = index;
+        pen.setAttribute("aria-label", memoLocation(side, index));
+        if (selection.side === side && selection.index === index) pen.dataset.selected = "";
+        const title = document.createElement("div");
+        title.className = "mobile-pen-title";
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.textContent = String(index + 1).padStart(2, "0");
+        edit.setAttribute("aria-label", memoLocation(side, index) + " 편집");
+        edit.addEventListener("click", () => {
+          if (pickedAnimal !== null) {
+            const animal = pickedAnimal;
+            pickAnimal(null);
+            placePiece(zone, animal);
+            return;
+          }
+          selectPen(side, index);
+          setEditorsOpen(true);
+        });
+        title.append(edit);
+        const note = state.penNotes[side][index];
+        if (note) {
+          const memo = document.createElement("button");
+          memo.type = "button";
+          memo.className = "mobile-memo";
+          memo.textContent = "메모";
+          memo.setAttribute("aria-label", memoLocation(side, index) + " 메모");
+          memo.addEventListener("click", () => { selectPen(side, index); openMemo(); });
+          title.append(memo);
+        }
+        pen.append(title);
+        const groups = zone.entries.map(({ animal, count, ration }) => ({
+          label:animals[animal] + " " + count + "마리", animal, ration
+        }));
+        if (zone.sharedRation.terms.length || zone.sharedRation.note) {
+          groups.push({ label:"우리당 공통 급여", ration:zone.sharedRation });
+        }
+        if (!groups.length) {
+          const empty = document.createElement("p");
+          empty.className = "mobile-term";
+          empty.textContent = "빈 칸";
+          pen.append(empty);
+        }
+        groups.forEach(({ label, animal, ration }) => {
+          const group = document.createElement("div");
+          group.className = "mobile-group";
+          const name = document.createElement("p");
+          name.className = "mobile-animal";
+          name.textContent = label;
+          if (animal !== undefined) name.style.color = tone[animal];
+          group.append(name);
+          ration.terms.forEach(({ text, color }) => {
+            const term = document.createElement("p");
+            term.className = "mobile-term";
+            if (color) {
+              const dot = document.createElement("span");
+              dot.className = "swatch";
+              dot.style.backgroundColor = color;
+              dot.setAttribute("aria-hidden", "true");
+              term.append(dot);
+            }
+            term.append(text);
+            group.append(term);
+          });
+          if (ration.note) {
+            const text = document.createElement("p");
+            text.className = "mobile-term";
+            text.textContent = ration.note;
+            group.append(text);
+          }
+          pen.append(group);
+        });
+        if (note) {
+          const text = document.createElement("p");
+          text.className = "mobile-pen-note";
+          text.textContent = note;
+          pen.append(text);
+        }
+        row.append(pen);
+      });
+      rows.push(row);
+    }
+    root.replaceChildren(summary, columns, ...rows);
+  }
+
   function drawPreview() {
     const { zones, width, height, legend } = drawPoster(canvas, true, 1.5);
     hitBoxes = zones;
     previewSize = { width, height };
     $("preview-heading").textContent = state.title.trim() || "축사 배치도";
     updatePreviewLegend(legend.entries);
+    drawMobileLayout(zones);
     const rationSummary = ration => ration.terms.map(term => term.text).join(", ") || ration.note;
     const summary = zones.map(({ side, index, entries, sharedRation, memoBadge }) => {
       const label = penLabel(side, index) + (memoBadge ? " · 메모 있음" : "");
@@ -2627,9 +2789,39 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   showItemSettings();
   drawPreview();
   const narrowScreen = window.matchMedia("(max-width: 770px)");
-  const setLegendDisclosure = () => { $("feed-legend").open = !narrowScreen.matches; };
-  setLegendDisclosure();
-  narrowScreen.addEventListener("change", setLegendDisclosure);
+  const setMobileLayout = () => {
+    const mobile = narrowScreen.matches;
+    $("feed-legend").open = !mobile;
+    setEditorsOpen(false);
+    const menu = $("mobile-menu");
+    $("shared-history").hidden = !sharedEnabled;
+    if (mobile) {
+      menu.append($("shared-history"), $("save-html"), $("save-png"));
+      $("mobile-editor-content").append(document.querySelector(".workspace-bar"), editors);
+    } else {
+      $("mobile-more").open = false;
+      $("shared-tools").prepend($("shared-history"));
+      const tools = document.querySelector(".tools");
+      tools.insertBefore($("save-html"), $("mobile-more"));
+      tools.insertBefore($("save-png"), $("mobile-more"));
+      document.querySelector(".workspace").prepend(document.querySelector(".workspace-bar"));
+      document.querySelector(".sidebar").append(editors);
+      if ($("mobile-editor-dialog").open) $("mobile-editor-dialog").close();
+    }
+  };
+  $("mobile-editor-close").addEventListener("click", () => setEditorsOpen(false));
+  $("mobile-editor-dialog").addEventListener("close", () => {
+    if (!editors.hidden) setEditorsOpen(false);
+    editorsToggle.focus({ preventScroll:true });
+  });
+  $("mobile-menu").addEventListener("click", event => {
+    if (event.target.closest("button")) $("mobile-more").open = false;
+  });
+  document.addEventListener("click", event => {
+    if (!event.target.closest("#mobile-more")) $("mobile-more").open = false;
+  });
+  setMobileLayout();
+  narrowScreen.addEventListener("change", setMobileLayout);
   document.fonts?.ready.then(drawPreview);
   say(state === initial ? "칸과 급여량을 바꾸면 그림에 바로 반영됩니다." : "저장된 내용을 불러왔습니다.");
 })();
