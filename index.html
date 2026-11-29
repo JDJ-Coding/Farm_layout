@@ -31,6 +31,7 @@
   font: 15px/1.5 Pretendard, "Malgun Gothic", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -391,10 +392,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     <div class="tools">
       <div class="shared-tools" id="shared-tools" hidden>
         <button class="action" id="shared-history" type="button" aria-haspopup="dialog">저장 기록</button>
-        <button class="action primary" id="shared-save" type="button" aria-haspopup="dialog">공동 저장</button>
+        <button class="action primary" id="shared-save" type="button" aria-haspopup="dialog">저장</button>
       </div>
       <button class="action" id="save-html" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7M9 16h6"/></svg>편집본 HTML 저장</button>
       <button class="action primary" id="save-png" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>PNG 이미지 저장</button>
+      <button class="action" id="resume-draft" type="button" hidden>이전 초안 이어쓰기</button>
       <details id="mobile-more">
         <summary aria-label="저장 및 내보내기 메뉴">메뉴</summary>
         <div class="mobile-menu" id="mobile-menu"></div>
@@ -505,7 +507,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   <form class="dialog-actions" method="dialog"><button type="submit">닫기</button></form>
 </dialog>
 <dialog class="app-dialog" id="shared-dialog" aria-labelledby="shared-heading">
-  <h2 id="shared-heading">공동 저장</h2>
+  <h2 id="shared-heading">저장</h2>
   <form id="shared-connect-form">
     <label class="field" for="shared-code">공동 편집 코드</label>
     <input class="control" id="shared-code" type="password" required minlength="8" maxlength="128" autocomplete="off">
@@ -1116,7 +1118,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     if (sharedEnabled) sharedDirty = true;
     const persisted = persistDraft();
     say(persisted
-      ? (sharedEnabled ? "내 초안 저장됨 · 공동 저장을 눌러 반영하세요." : "이 브라우저에 자동 저장됨")
+      ? (sharedEnabled ? "내 초안 · 저장을 눌러 다른 기기에도 반영하세요." : "이 브라우저에 자동 저장됨")
       : "이 브라우저에 저장하지 못했습니다. 편집본 HTML로 보관할 수 있습니다.");
     drawPreview();
   }
@@ -2491,16 +2493,75 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     let newest = null;
     let retry = null;
     let cursor = null;
+    let syncing = false;
+    const recoveryKey = storageKey + ".recovery";
+    const resumeButton = $("resume-draft");
+
+    function retainDraft() {
+      localStorage.setItem(recoveryKey, JSON.stringify({ project:state, revision:sharedRevision }));
+      resumeButton.hidden = false;
+    }
+
+    async function syncPublished(firstLoad = false) {
+      if (syncing || busy || dialog.open || $("mobile-editor-dialog").open || $("pen-memo-dialog").open) return;
+      syncing = true;
+      try {
+        const latest = await rpc("view");
+        if (firstLoad) {
+          if (sharedDirty) retainDraft();
+          applyLatest(latest);
+          say("최신 저장본 · " + latest.revision + "번 버전");
+        } else if (latest.revision !== sharedRevision) {
+          if (sharedDirty) {
+            newest = latest;
+            say("다른 저장본이 있습니다. 저장할 때 최신본을 확인하세요.");
+          } else {
+            applyLatest(latest);
+            say("최신 저장본으로 갱신했습니다.");
+          }
+        }
+      } catch {
+        if (firstLoad) say("최신본을 불러오지 못했습니다. 현재 기기의 내용을 표시합니다.");
+      } finally {
+        syncing = false;
+        if (firstLoad) {
+          document.querySelector(".workspace").inert = false;
+          $("shared-save").disabled = false;
+        }
+      }
+    }
+
+    try { resumeButton.hidden = !localStorage.getItem(recoveryKey); } catch {}
+    resumeButton.addEventListener("click", () => {
+      try {
+        const draft = JSON.parse(localStorage.getItem(recoveryKey));
+        if (!draft?.project) return;
+        if (sharedDirty) downloadEditor();
+        state = upgradeProject({ ...draft.project, key:initial.key });
+        sharedRevision = draft.revision;
+        sharedDirty = true;
+        retry = null;
+        newest = null;
+        selection = { side:"left", index:0 };
+        refreshPens();
+        showFeedFields();
+        showItemSettings();
+        $("poster-title").value = state.title;
+        persistDraft();
+        drawPreview();
+        say("이전 초안을 열었습니다. 저장하면 다른 기기에 반영됩니다.");
+      } catch { say("이전 초안을 열지 못했습니다."); }
+    });
 
     const message = text => { $("shared-message").textContent = text; };
 
     async function rpc(action, fields = {}, code = accessCode) {
       const response = await fetch(apiUrl + "/rest/v1/rpc/farm_layout_" + action, {
         method:"POST", headers:{ apikey:apiKey, "Content-Type":"application/json" },
-        body:JSON.stringify({ access_code:code, ...fields }),
+        body:JSON.stringify(action === "view" ? {} : { access_code:code, ...fields }),
         signal:AbortSignal.timeout(15000)
       });
-      if (response.status === 401 || response.status === 403) {
+      if (action !== "view" && (response.status === 401 || response.status === 403)) {
         if (code === accessCode) accessCode = "";
         throw new Error("공동 편집 코드를 확인해 주세요.");
       }
@@ -2524,6 +2585,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
         refreshPens();
         showFeedFields();
         showItemSettings();
+        $("poster-title").value = state.title;
         drawPreview();
       }
       sharedRevision = latest.revision;
@@ -2547,7 +2609,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
       if (newest) {
         message("다른 공동 버전이 있습니다. 내 초안을 내려받은 뒤 최신본을 열 수 있습니다.");
       } else if (sharedRevision === 0) {
-        message("현재 배치가 첫 공동 저장본이 됩니다.");
+        message("현재 배치가 첫 저장본이 됩니다.");
       } else {
         message("변경을 저장하면 이름과 시각이 모든 편집자의 기록에 표시됩니다.");
       }
@@ -2597,8 +2659,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     function openShared(nextMode) {
       if (busy || dialog.open) return;
       mode = nextMode;
-      $("shared-heading").textContent = mode === "save" ? "공동 저장" : "저장 기록";
-      message(accessCode ? "불러오는 중…" : "편집자에게 공유된 코드로 연결하세요.");
+      $("shared-heading").textContent = mode === "save" ? "저장" : "저장 기록";
+      message(accessCode ? "불러오는 중…" : "저장과 기록 조회에 사용할 편집 코드를 입력하세요.");
       showState();
       dialog.showModal();
       if (!accessCode) {
@@ -2701,7 +2763,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
         if (retry?.payload !== payload || retry.editor !== editor || retry.revision !== sharedRevision) {
           retry = { id:crypto.randomUUID(), payload, editor, revision:sharedRevision };
         }
-        message("공동 저장 중…");
+        message("저장 중…");
         const result = await rpc("save", {
           base_revision:sharedRevision, save_id:retry.id, editor_name:editor, payload:JSON.parse(payload)
         });
@@ -2715,9 +2777,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
         sharedDirty = false;
         retry = null;
         persistDraft();
+        try { localStorage.removeItem(recoveryKey); resumeButton.hidden = true; } catch {}
         nameInput.value = "";
         dialog.close();
-        say(result.status === "saved" ? editor + " 님이 공동 저장했습니다." : "저장할 변경이 없습니다.");
+        say(result.status === "saved" ? editor + " 님이 저장했습니다. 다른 기기에도 반영됩니다." : "저장할 변경이 없습니다.");
       });
     });
     $("shared-import").addEventListener("click", () => importFile.click());
@@ -2756,7 +2819,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
           showItemSettings();
           storeChanges();
           dialog.close();
-          say("편집본을 불러왔습니다. 내용을 확인한 뒤 공동 저장을 누르세요.");
+          say("편집본을 불러왔습니다. 내용을 확인한 뒤 저장을 누르세요.");
         } catch {
           message("이 편집본을 불러오지 못했습니다. 편집기에서 저장한 HTML 파일을 선택해 주세요.");
         }
@@ -2780,7 +2843,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     });
     dialog.querySelector('form[method="dialog"]').addEventListener("submit", event => {
       if (busy) event.preventDefault();
+    });
 
+    document.querySelector(".workspace").inert = true;
+    $("shared-save").disabled = true;
+    queueMicrotask(() => {
+      say("최신 저장본을 불러오는 중…");
+      syncPublished(true);
+    });
+    setInterval(() => {
+      if (document.visibilityState === "visible") syncPublished();
+    }, 10000);
+    window.addEventListener("focus", () => syncPublished());
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncPublished();
     });
   }
 
@@ -2796,12 +2872,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     const menu = $("mobile-menu");
     $("shared-history").hidden = !sharedEnabled;
     if (mobile) {
-      menu.append($("shared-history"), $("save-html"), $("save-png"));
+      menu.append($("shared-history"), $("resume-draft"), $("save-html"), $("save-png"));
       $("mobile-editor-content").append(document.querySelector(".workspace-bar"), editors);
     } else {
       $("mobile-more").open = false;
       $("shared-tools").prepend($("shared-history"));
       const tools = document.querySelector(".tools");
+      tools.insertBefore($("resume-draft"), $("mobile-more"));
       tools.insertBefore($("save-html"), $("mobile-more"));
       tools.insertBefore($("save-png"), $("mobile-more"));
       document.querySelector(".workspace").prepend(document.querySelector(".workspace-bar"));
