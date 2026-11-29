@@ -498,118 +498,67 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     <button type="submit">닫기</button>
   </form>
 </dialog>
+<script id="project-previous-default" type="application/json">{"key":"farm-layout-original-v1","title":"축사 배치도","items":[{"name":"비육사료","category":"feed","color":null,"amounts":["급여","","",""],"legacyIndex":0},{"name":"사료","category":"feed","color":null,"amounts":["","1.5바가지","1.3바가지","급여"],"legacyIndex":1},{"name":"TMR","category":"feed","color":null,"amounts":["","","","급여"],"legacyIndex":2},{"name":"사료 4","category":"feed","color":null,"amounts":["","","",""]},{"name":"풀","category":"grass","color":null,"amounts":["","무한","적당량",""],"legacyIndex":3},{"name":"짚","category":"grass","color":null,"amounts":["급여","","",""],"legacyIndex":4}],"pens":{"left":[[2,0,0],[1,0,0],[0,3,0],[0,2,0],[0,2,0],[0,2,0],[0,2,1]],"right":[[2,0,0],[2,0,0],[3,0,0],[0,0,3],[0,2,0],[0,2,2],[0,1,0]]}}</script>
 <script id="project-data" type="application/json">
 {
   "key": "farm-layout-original-v1",
-  "title": "축사 배치도",
-  "items": [
-    {
-      "name": "비육사료",
-      "category": "feed",
-      "color": null,
-      "amounts": [
-        "급여",
-        "",
-        "",
-        ""
-      ],
-      "legacyIndex": 0
-    },
-    {
-      "name": "사료",
-      "category": "feed",
-      "color": null,
-      "amounts": [
-        "",
-        "1.5바가지",
-        "1.3바가지",
-        "급여"
-      ],
-      "legacyIndex": 1
-    },
-    {
-      "name": "TMR",
-      "category": "feed",
-      "color": null,
-      "amounts": [
-        "",
-        "",
-        "",
-        "급여"
-      ],
-      "legacyIndex": 2
-    },
-    {
-      "name": "사료 4",
-      "category": "feed",
-      "color": null,
-      "amounts": [
-        "",
-        "",
-        "",
-        ""
-      ]
-    },
-    {
-      "name": "풀",
-      "category": "grass",
-      "color": null,
-      "amounts": [
-        "",
-        "무한",
-        "적당량",
-        ""
-      ],
-      "legacyIndex": 3
-    },
-    {
-      "name": "짚",
-      "category": "grass",
-      "color": null,
-      "amounts": [
-        "급여",
-        "",
-        "",
-        ""
-      ],
-      "legacyIndex": 4
-    }
-  ],
+  "title": "행복가득 도움농장",
   "pens": {
     "left": [
       [
         2,
+        0,
+        0,
+        0,
         0,
         0
       ],
       [
         1,
         0,
+        0,
+        0,
+        0,
         0
       ],
       [
+        0,
+        0,
         0,
         3,
+        0,
         0
       ],
       [
         0,
+        0,
+        0,
         2,
+        0,
         0
       ],
       [
         0,
+        0,
+        0,
         2,
+        0,
         0
       ],
       [
         0,
+        0,
+        0,
         2,
+        0,
         0
       ],
       [
         0,
-        2,
+        0,
+        1,
+        0,
+        1,
         1
       ]
     ],
@@ -617,38 +566,310 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
       [
         2,
         0,
+        0,
+        0,
+        0,
         0
       ],
       [
         2,
+        0,
+        0,
+        0,
         0,
         0
       ],
       [
         3,
         0,
+        0,
+        0,
+        0,
         0
       ],
       [
         0,
         0,
-        3
+        3,
+        0,
+        0,
+        0
       ],
       [
+        0,
+        0,
+        0,
         0,
         2,
         0
       ],
       [
         0,
+        0,
         2,
-        2
+        0,
+        2,
+        0
       ],
       [
         0,
-        1,
-        0
+        0,
+        0,
+        0,
+        0,
+        1
       ]
+    ]
+  },
+  "items": [
+    {
+      "name": "숙성비육",
+      "category": "feed",
+      "color": "#53ac91",
+      "amounts": [
+        "0.5포대",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "legacyIndex": 0,
+      "enabled": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "units": [
+        "pen",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "name": "육성비육",
+      "category": "feed",
+      "color": "#9d8907",
+      "amounts": [
+        "",
+        "1.5바가지",
+        "1.3바가지",
+        "",
+        "1.5바가지",
+        "",
+        ""
+      ],
+      "legacyIndex": 1,
+      "enabled": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "units": [
+        "",
+        "",
+        "",
+        "",
+        "animal",
+        "",
+        ""
+      ]
+    },
+    {
+      "name": "번식우",
+      "category": "feed",
+      "color": "#2c82f2",
+      "amounts": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "1.3바가지",
+        "1.3바가지"
+      ],
+      "legacyIndex": 2,
+      "enabled": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "units": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "animal",
+        "animal"
+      ]
+    },
+    {
+      "name": "해피맘",
+      "category": "feed",
+      "color": "#e69119",
+      "amounts": [
+        "",
+        "",
+        "",
+        "1바가지",
+        "",
+        "",
+        ""
+      ],
+      "enabled": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "units": [
+        "",
+        "",
+        "",
+        "animal",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "name": "TMR",
+      "category": "feed",
+      "color": "#565857",
+      "amounts": [
+        "",
+        "",
+        "",
+        "1/4 포대",
+        "",
+        "",
+        ""
+      ],
+      "enabled": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "units": [
+        "",
+        "",
+        "",
+        "animal",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "name": "볏짚",
+      "category": "grass",
+      "color": null,
+      "amounts": [
+        "",
+        "무한",
+        "적당량",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "legacyIndex": 3,
+      "enabled": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "units": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "name": "길목풀",
+      "category": "grass",
+      "color": null,
+      "amounts": [
+        "",
+        "",
+        "",
+        "",
+        "무한",
+        "1삽",
+        "1삽"
+      ],
+      "legacyIndex": 4,
+      "enabled": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "units": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "animal",
+        "animal"
+      ]
+    }
+  ],
+  "penNotes": {
+    "left": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "right": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
     ]
   }
 }
@@ -704,7 +925,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (Array.isArray(saved?.items) && saved.pens) {
       const { sharedDraft, ...project } = saved;
-      state = upgradeProject(project);
+      const recovered = upgradeProject(project);
+      const previousDefault = upgradeProject(JSON.parse($("project-previous-default").textContent));
+      // Move untouched installation defaults forward while retaining edited local drafts.
+      if (JSON.stringify(recovered) === JSON.stringify(previousDefault)) {
+        state = initial;
+        localStorage.setItem(storageKey, JSON.stringify(initial));
+      } else {
+        state = recovered;
+      }
       if (sharedEnabled) {
         sharedRevision = Number.isSafeInteger(sharedDraft?.revision) ? sharedDraft.revision : null;
         sharedDirty = sharedDraft?.dirty ?? JSON.stringify(state) !== JSON.stringify(initial);
