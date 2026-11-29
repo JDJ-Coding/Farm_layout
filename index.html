@@ -78,6 +78,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .shared-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .shared-tools[hidden] { display: none; }
 .shared-actions { margin-top: 10px; }
+.shared-save-actions { justify-content: space-between; flex-wrap: wrap; margin-top: 4px; }
 .shared-table { width: 100%; border-collapse: collapse; margin-block: 8px; }
 .shared-table th, .shared-table td { padding: 9px 7px; text-align: start; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .shared-table th { font-size: 13px; color: var(--muted); }
@@ -470,7 +471,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   <form id="shared-save-form" hidden>
     <label class="field" for="shared-editor">편집자 이름</label>
     <input class="control" id="shared-editor" type="text" maxlength="64" required autocomplete="off">
-    <button class="primary" id="shared-save-submit" type="submit">변경 저장</button>
+    <div class="dialog-actions shared-save-actions">
+      <button id="shared-import" type="button">편집본 불러오기</button>
+      <button class="primary" id="shared-save-submit" type="submit">변경 저장</button>
+    </div>
+    <input id="shared-import-file" type="file" accept=".html,.htm,text/html" hidden>
   </form>
   <section id="shared-history-view" hidden aria-labelledby="shared-heading">
     <table class="shared-table" id="shared-table" hidden>
@@ -2068,6 +2073,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     const historyView = $("shared-history-view");
     const codeInput = $("shared-code");
     const nameInput = $("shared-editor");
+    const importFile = $("shared-import-file");
     const entries = $("shared-entries");
     const more = $("shared-more");
     const reloadButton = $("shared-reload");
@@ -2165,7 +2171,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     async function perform(work) {
       if (busy) return;
       busy = true;
-      const buttons = [$("shared-connect-submit"), $("shared-save-submit"), more, reloadButton];
+      const buttons = [$("shared-connect-submit"), $("shared-save-submit"), $("shared-import"), more, reloadButton];
       buttons.forEach(button => { button.disabled = true; });
       try {
         await work();
@@ -2257,6 +2263,49 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
         say(result.status === "saved" ? editor + " 님이 공동 저장했습니다." : "저장할 변경이 없습니다.");
       });
     });
+    $("shared-import").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", () => {
+      const file = importFile.files[0];
+      importFile.value = "";
+      if (!file) return;
+      perform(async () => {
+        try {
+          if (file.size > 12 * 1024 * 1024) throw new Error();
+          // Read the embedded JSON without creating or executing an HTML document.
+          const source = await file.text();
+          const tag = /<script\s+id=["']project-data["']\s+type=["']application\/json["']\s*>([\s\S]*?)<\/script\s*>/i.exec(source);
+          if (!tag) throw new Error();
+          const saved = JSON.parse(tag[1]);
+          if (typeof saved?.title !== "string" || !Array.isArray(saved.items)) throw new Error();
+          for (const side of sides) {
+            const pens = saved.pens?.[side];
+            if (!Array.isArray(pens) || !pens.length || pens.length > maxPens
+                || !pens.every(pen => Array.isArray(pen) && pen.length <= animals.length
+                  && pen.every(n => Number.isInteger(n) && n >= 0 && n <= 999))) throw new Error();
+          }
+          const restored = upgradeProject({ ...saved, key:initial.key });
+          if (!restored.items.every(item => typeof item.name === "string"
+            && Object.hasOwn(categoryLabels, item.category)
+            && (item.color == null || /^#[0-9a-f]{6}$/i.test(item.color)))) throw new Error();
+          if (sharedDirty) {
+            if (!window.confirm("현재 브라우저의 초안을 내려받고 선택한 편집본을 열까요?")) return;
+            downloadEditor();
+          }
+          state = restored;
+          selection = { side:"left", index:0 };
+          retry = null;
+          refreshPens();
+          showFeedFields();
+          showItemSettings();
+          storeChanges();
+          dialog.close();
+          say("편집본을 불러왔습니다. 내용을 확인한 뒤 공동 저장을 누르세요.");
+        } catch {
+          message("이 편집본을 불러오지 못했습니다. 편집기에서 저장한 HTML 파일을 선택해 주세요.");
+        }
+      });
+    });
+
     more.addEventListener("click", () => perform(() => fetchHistory(false)));
     reloadButton.addEventListener("click", () => perform(async () => {
       const latest = await rpc("load");
