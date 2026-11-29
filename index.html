@@ -477,6 +477,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     </div>
     <input id="shared-import-file" type="file" accept=".html,.htm,text/html" hidden>
   </form>
+  <form id="shared-rotate-form" hidden>
+    <label class="field" for="shared-new-code">새 공동 편집 코드</label>
+    <input class="control" id="shared-new-code" type="password" required minlength="24" maxlength="128" autocomplete="new-password">
+    <label class="field" for="shared-confirm-code">새 코드 확인</label>
+    <input class="control" id="shared-confirm-code" type="password" required minlength="24" maxlength="128" autocomplete="new-password">
+    <button class="primary" id="shared-rotate-submit" type="submit">새 코드 적용</button>
+  </form>
   <section id="shared-history-view" hidden aria-labelledby="shared-heading">
     <table class="shared-table" id="shared-table" hidden>
       <thead><tr><th scope="col">저장 시각 · 한국시간</th><th scope="col">편집자</th></tr></thead>
@@ -486,7 +493,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   </section>
   <p class="hint" id="shared-message" role="status"></p>
   <button class="shared-actions" id="shared-reload" type="button" hidden>내 초안 내려받고 최신본 열기</button>
-  <form class="dialog-actions" method="dialog"><button type="submit">닫기</button></form>
+  <form class="dialog-actions" method="dialog">
+    <button id="shared-rotate-open" type="button" hidden>코드 변경</button>
+    <button type="submit">닫기</button>
+  </form>
 </dialog>
 <script id="project-data" type="application/json">
 {
@@ -2070,6 +2080,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     const dialog = $("shared-dialog");
     const connectForm = $("shared-connect-form");
     const saveForm = $("shared-save-form");
+    const rotateForm = $("shared-rotate-form");
+    const rotateButton = $("shared-rotate-open");
+    const newCodeInput = $("shared-new-code");
+    const confirmCodeInput = $("shared-confirm-code");
     const historyView = $("shared-history-view");
     const codeInput = $("shared-code");
     const nameInput = $("shared-editor");
@@ -2096,7 +2110,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
         signal:AbortSignal.timeout(15000)
       });
       if (response.status === 401 || response.status === 403) {
-        accessCode = "";
+        if (code === accessCode) accessCode = "";
         throw new Error("공동 편집 코드를 확인해 주세요.");
       }
       if (!response.ok) throw new Error("공동 저장소에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
@@ -2107,6 +2121,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
       connectForm.hidden = Boolean(accessCode);
       saveForm.hidden = !accessCode || mode !== "save" || Boolean(newest);
       historyView.hidden = !accessCode || mode !== "history";
+      rotateForm.hidden = !accessCode || mode !== "rotate";
+      rotateButton.hidden = !accessCode || mode === "rotate";
       reloadButton.hidden = !accessCode || mode !== "save" || !newest;
     }
 
@@ -2171,7 +2187,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     async function perform(work) {
       if (busy) return;
       busy = true;
-      const buttons = [$("shared-connect-submit"), $("shared-save-submit"), $("shared-import"), more, reloadButton];
+      const buttons = [$("shared-connect-submit"), $("shared-save-submit"), $("shared-import"),
+        $("shared-rotate-submit"), rotateButton, more, reloadButton];
       buttons.forEach(button => { button.disabled = true; });
       try {
         await work();
@@ -2218,15 +2235,64 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
         const latest = await rpc("load", {}, code);
         accessCode = code;
         codeInput.value = "";
-        receiveLatest(latest);
+        if (mode !== "rotate") receiveLatest(latest);
         showState();
         if (mode === "history") await fetchHistory(true);
-        else {
+        else if (mode === "rotate") {
+          message("새 코드를 24~128자로 입력하세요. 적용하면 이전 코드는 바로 만료됩니다.");
+          newCodeInput.focus();
+        } else {
           saveMessage();
           if (!newest) nameInput.focus();
         }
       });
     });
+    rotateButton.addEventListener("click", () => {
+      mode = "rotate";
+      $("shared-heading").textContent = "공동 편집 코드 변경";
+      message("새 코드를 24~128자로 입력하세요. 적용하면 이전 코드는 바로 만료됩니다.");
+      showState();
+      newCodeInput.focus();
+    });
+
+    rotateForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const next = newCodeInput.value;
+      if (next !== confirmCodeInput.value) {
+        message("새 코드가 두 입력칸에서 일치해야 합니다.");
+        confirmCodeInput.focus();
+        return;
+      }
+      if (next === accessCode) {
+        message("지금 코드와 다른 코드를 입력하세요.");
+        newCodeInput.focus();
+        return;
+      }
+      if (next !== next.trim() || Array.from(next).length < 24 || /[\u0000-\u001f\u007f]/.test(next)) {
+        message("코드는 앞뒤 공백 없이 24~128자로 입력하세요.");
+        newCodeInput.focus();
+        return;
+      }
+      perform(async () => {
+        showState();
+        message("공동 편집 코드를 변경하는 중…");
+        try {
+          const result = await rpc("rotate_code", { new_code:next });
+          if (result.status !== "rotated") throw new Error("변경 결과를 확인하지 못했습니다.");
+        } catch (error) {
+          // If the response was lost after the commit, prove the new code works before retrying.
+          try {
+            await rpc("load", {}, next);
+          } catch {
+            throw error;
+          }
+        }
+        accessCode = next;
+        dialog.close();
+        say("공동 편집 코드를 변경했습니다.");
+      });
+    });
+
     saveForm.addEventListener("submit", event => {
       event.preventDefault();
       const editor = nameInput.value.trim();
@@ -2318,6 +2384,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     dialog.addEventListener("close", () => {
       codeInput.value = "";
       nameInput.value = "";
+      newCodeInput.value = "";
+      confirmCodeInput.value = "";
     });
     dialog.querySelector('form[method="dialog"]').addEventListener("submit", event => {
       if (busy) event.preventDefault();
