@@ -465,7 +465,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   <h2 id="shared-heading">공동 저장</h2>
   <form id="shared-connect-form">
     <label class="field" for="shared-code">공동 편집 코드</label>
-    <input class="control" id="shared-code" type="password" required minlength="24" maxlength="128" autocomplete="off">
+    <input class="control" id="shared-code" type="password" required minlength="8" maxlength="128" autocomplete="off">
     <button class="primary" id="shared-connect-submit" type="submit">연결</button>
   </form>
   <form id="shared-save-form" hidden>
@@ -479,9 +479,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   </form>
   <form id="shared-rotate-form" hidden>
     <label class="field" for="shared-new-code">새 공동 편집 코드</label>
-    <input class="control" id="shared-new-code" type="password" required minlength="24" maxlength="128" autocomplete="new-password">
+    <input class="control" id="shared-new-code" type="password" inputmode="numeric" pattern="[0-9]{8}" required minlength="8" maxlength="8" autocomplete="new-password">
     <label class="field" for="shared-confirm-code">새 코드 확인</label>
-    <input class="control" id="shared-confirm-code" type="password" required minlength="24" maxlength="128" autocomplete="new-password">
+    <input class="control" id="shared-confirm-code" type="password" inputmode="numeric" pattern="[0-9]{8}" required minlength="8" maxlength="8" autocomplete="new-password">
     <button class="primary" id="shared-rotate-submit" type="submit">새 코드 적용</button>
   </form>
   <section id="shared-history-view" hidden aria-labelledby="shared-heading">
@@ -2239,7 +2239,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
         showState();
         if (mode === "history") await fetchHistory(true);
         else if (mode === "rotate") {
-          message("새 코드를 24~128자로 입력하세요. 적용하면 이전 코드는 바로 만료됩니다.");
+          message("새 코드를 숫자 8자리로 입력하세요. 적용하면 이전 코드는 바로 만료됩니다.");
           newCodeInput.focus();
         } else {
           saveMessage();
@@ -2250,7 +2250,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     rotateButton.addEventListener("click", () => {
       mode = "rotate";
       $("shared-heading").textContent = "공동 편집 코드 변경";
-      message("새 코드를 24~128자로 입력하세요. 적용하면 이전 코드는 바로 만료됩니다.");
+      message("새 코드를 숫자 8자리로 입력하세요. 적용하면 이전 코드는 바로 만료됩니다.");
       showState();
       newCodeInput.focus();
     });
@@ -2268,8 +2268,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
         newCodeInput.focus();
         return;
       }
-      if (next !== next.trim() || Array.from(next).length < 24 || /[\u0000-\u001f\u007f]/.test(next)) {
-        message("코드는 앞뒤 공백 없이 24~128자로 입력하세요.");
+      if (!/^[0-9]{8}$/.test(next)) {
+        message("코드는 숫자 8자리로 입력하세요.");
         newCodeInput.focus();
         return;
       }
