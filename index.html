@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>축사 배치도 편집기</title>
+<meta name="farm-api-url" content="https://bovytrzsqnybiecczwys.supabase.co">
+<meta name="farm-api-key" content="sb_publishable_NxGnowahxHPCxpeZZZYu-Q_nrTpKMjT">
 <style>
 @font-face {
   font-family: Pretendard;
@@ -73,6 +75,15 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .identity h1 { margin: 0; font-size: 25px; line-height: 1.2; font-weight: 770; letter-spacing: -.025em; }
 .status { min-height: 19px; margin-top: 3px; color: var(--muted); font-size: 13px; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.shared-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.shared-tools[hidden] { display: none; }
+.shared-actions { margin-top: 10px; }
+.shared-table { width: 100%; border-collapse: collapse; margin-block: 8px; }
+.shared-table th, .shared-table td { padding: 9px 7px; text-align: start; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.shared-table th { font-size: 13px; color: var(--muted); }
+.shared-table :is(th, td):first-child { width: 58%; }
+#shared-dialog .control { margin-bottom: 9px; }
+#shared-message { min-height: 1.5em; }
 
 .workspace {
   display: grid;
@@ -342,6 +353,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
       <div><h1>축사 배치도 편집기</h1><div id="status" class="status" role="status"></div></div>
     </div>
     <div class="tools">
+      <div class="shared-tools" id="shared-tools" hidden>
+        <button class="action" id="shared-history" type="button" aria-haspopup="dialog">저장 기록</button>
+        <button class="action primary" id="shared-save" type="button" aria-haspopup="dialog">공동 저장</button>
+      </div>
       <button class="action" id="save-html" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10zM13 3v7h7M9 16h6"/></svg>편집본 HTML 저장</button>
       <button class="action primary" id="save-png" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>PNG 이미지 저장</button>
     </div>
@@ -443,6 +458,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   <p class="hint">글자가 작아지지 않도록 배치도와 메모 목록을 나눴습니다. 아래에서 필요한 PNG를 각각 저장하세요.</p>
   <div class="png-choices" id="png-choices"></div>
   <p class="hint" id="png-parts-status" role="status"></p>
+  <form class="dialog-actions" method="dialog"><button type="submit">닫기</button></form>
+</dialog>
+<dialog class="app-dialog" id="shared-dialog" aria-labelledby="shared-heading">
+  <h2 id="shared-heading">공동 저장</h2>
+  <form id="shared-connect-form">
+    <label class="field" for="shared-code">공동 편집 코드</label>
+    <input class="control" id="shared-code" type="password" required minlength="24" maxlength="128" autocomplete="off">
+    <button class="primary" id="shared-connect-submit" type="submit">연결</button>
+  </form>
+  <form id="shared-save-form" hidden>
+    <label class="field" for="shared-editor">편집자 이름</label>
+    <input class="control" id="shared-editor" type="text" maxlength="64" required autocomplete="off">
+    <button class="primary" id="shared-save-submit" type="submit">변경 저장</button>
+  </form>
+  <section id="shared-history-view" hidden aria-labelledby="shared-heading">
+    <table class="shared-table" id="shared-table" hidden>
+      <thead><tr><th scope="col">저장 시각 · 한국시간</th><th scope="col">편집자</th></tr></thead>
+      <tbody id="shared-entries"></tbody>
+    </table>
+    <button class="shared-actions" id="shared-more" type="button" hidden>이전 기록 보기</button>
+  </section>
+  <p class="hint" id="shared-message" role="status"></p>
+  <button class="shared-actions" id="shared-reload" type="button" hidden>내 초안 내려받고 최신본 열기</button>
   <form class="dialog-actions" method="dialog"><button type="submit">닫기</button></form>
 </dialog>
 <script id="project-data" type="application/json">
@@ -636,6 +674,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   const fontFamily = 'Pretendard, "Malgun Gothic", sans-serif';
   const initial = upgradeProject(JSON.parse($("project-data").textContent));
   const storageKey = "farm-layout.editor." + initial.key;
+  const apiUrl = document.querySelector('meta[name="farm-api-url"]').content.trim();
+  const apiKey = document.querySelector('meta[name="farm-api-key"]').content.trim();
+  const sharedEnabled = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(apiUrl) && apiKey.startsWith("sb_publishable_");
+  let sharedRevision = null;
+  let sharedDirty = false;
   let state = initial;
   let selection = { side:"left", index:0 };
   let activeGroup = 0;
@@ -644,7 +687,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
 
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (Array.isArray(saved?.items) && saved.pens) state = upgradeProject(saved);
+    if (Array.isArray(saved?.items) && saved.pens) {
+      const { sharedDraft, ...project } = saved;
+      state = upgradeProject(project);
+      if (sharedEnabled) {
+        sharedRevision = Number.isSafeInteger(sharedDraft?.revision) ? sharedDraft.revision : null;
+        sharedDirty = sharedDraft?.dirty ?? JSON.stringify(state) !== JSON.stringify(initial);
+      }
+    }
   } catch {
     state = initial;
   }
@@ -760,13 +810,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     $("status").textContent = message;
   }
 
-  function storeChanges() {
+  function persistDraft() {
+    const local = sharedEnabled ? { ...state, sharedDraft:{ revision:sharedRevision, dirty:sharedDirty } } : state;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(state));
-      say("이 브라우저에 자동 저장됨");
+      localStorage.setItem(storageKey, JSON.stringify(local));
+      return true;
     } catch {
-      say("수정 내용을 남기려면 편집본 HTML을 저장하세요.");
+      return false;
     }
+  }
+
+  function storeChanges() {
+    if (sharedEnabled) sharedDirty = true;
+    const persisted = persistDraft();
+    say(persisted
+      ? (sharedEnabled ? "내 초안 저장됨 · 공동 저장을 눌러 반영하세요." : "이 브라우저에 자동 저장됨")
+      : "이 브라우저에 저장하지 못했습니다. 편집본 HTML로 보관할 수 있습니다.");
     drawPreview();
   }
 
@@ -1990,14 +2049,232 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     else downloadPng(output, stem + "_" + date + ".png");
   });
 
-  $("save-html").addEventListener("click", () => {
+  $("save-html").addEventListener("click", downloadEditor);
+
+  function downloadEditor() {
     const snapshot = originalDocument.cloneNode(true);
+    snapshot.querySelectorAll('meta[name^="farm-api-"]').forEach(node => { node.content = ""; });
     const key = "copy-" + Date.now() + "-" + Math.random().toString(36).slice(2);
     snapshot.querySelector("#project-data").textContent = JSON.stringify({ ...state, key }).replace(/</g, "\\u003c");
     const blob = new Blob(["<!doctype html>\n", snapshot.outerHTML], { type:"text/html;charset=utf-8" });
     download(blob, fileTitle() + "_편집본_" + dateStamp() + ".html");
     say("편집본 HTML 다운로드를 시작했습니다.");
-  });
+  }
+
+  if (sharedEnabled) {
+    const dialog = $("shared-dialog");
+    const connectForm = $("shared-connect-form");
+    const saveForm = $("shared-save-form");
+    const historyView = $("shared-history-view");
+    const codeInput = $("shared-code");
+    const nameInput = $("shared-editor");
+    const entries = $("shared-entries");
+    const more = $("shared-more");
+    const reloadButton = $("shared-reload");
+    const time = new Intl.DateTimeFormat("ko-KR", {
+      timeZone:"Asia/Seoul", dateStyle:"medium", timeStyle:"medium", hourCycle:"h23"
+    });
+    let accessCode = "";
+    let mode = "save";
+    let busy = false;
+    let newest = null;
+    let retry = null;
+    let cursor = null;
+
+    const message = text => { $("shared-message").textContent = text; };
+
+    async function rpc(action, fields = {}, code = accessCode) {
+      const response = await fetch(apiUrl + "/rest/v1/rpc/farm_layout_" + action, {
+        method:"POST", headers:{ apikey:apiKey, "Content-Type":"application/json" },
+        body:JSON.stringify({ access_code:code, ...fields }),
+        signal:AbortSignal.timeout(15000)
+      });
+      if (response.status === 401 || response.status === 403) {
+        accessCode = "";
+        throw new Error("공동 편집 코드를 확인해 주세요.");
+      }
+      if (!response.ok) throw new Error("공동 저장소에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      return response.json();
+    }
+
+    function showState() {
+      connectForm.hidden = Boolean(accessCode);
+      saveForm.hidden = !accessCode || mode !== "save" || Boolean(newest);
+      historyView.hidden = !accessCode || mode !== "history";
+      reloadButton.hidden = !accessCode || mode !== "save" || !newest;
+    }
+
+    function applyLatest(latest) {
+      if (latest.project) {
+        state = upgradeProject({ ...latest.project, key:initial.key });
+        selection = { side:"left", index:0 };
+        refreshPens();
+        showFeedFields();
+        showItemSettings();
+        drawPreview();
+      }
+      sharedRevision = latest.revision;
+      sharedDirty = false;
+      retry = null;
+      newest = null;
+      persistDraft();
+    }
+
+    function receiveLatest(latest) {
+      if (!latest.project) {
+        if (sharedRevision === null) sharedRevision = latest.revision;
+      } else if (!sharedDirty) {
+        applyLatest(latest);
+      } else if (sharedRevision !== latest.revision) {
+        newest = latest;
+      }
+    }
+
+    function saveMessage() {
+      if (newest) {
+        message("다른 공동 버전이 있습니다. 내 초안을 내려받은 뒤 최신본을 열 수 있습니다.");
+      } else if (sharedRevision === 0) {
+        message("현재 배치가 첫 공동 저장본이 됩니다.");
+      } else {
+        message("변경을 저장하면 이름과 시각이 모든 편집자의 기록에 표시됩니다.");
+      }
+    }
+
+    async function fetchHistory(reset) {
+      if (reset) {
+        cursor = null;
+        entries.replaceChildren();
+        $("shared-table").hidden = true;
+        more.hidden = true;
+      }
+      const rows = await rpc("history", { before_revision:cursor });
+      rows.forEach(({ revision, editor, saved_at }) => {
+        const row = entries.insertRow();
+        const date = document.createElement("time");
+        date.dateTime = saved_at;
+        date.textContent = time.format(new Date(saved_at));
+        row.insertCell().append(date);
+        row.insertCell().textContent = editor;
+        cursor = revision;
+      });
+      $("shared-table").hidden = entries.rows.length === 0;
+      more.hidden = rows.length < 30;
+      message(entries.rows.length ? "" : "아직 저장 기록이 없습니다.");
+    }
+
+    async function perform(work) {
+      if (busy) return;
+      busy = true;
+      const buttons = [$("shared-connect-submit"), $("shared-save-submit"), more, reloadButton];
+      buttons.forEach(button => { button.disabled = true; });
+      try {
+        await work();
+      } catch (error) {
+        message(error instanceof TypeError || error.name === "TimeoutError"
+          ? "연결이 끊겼습니다. 내 초안은 유지됩니다. 다시 시도해 주세요."
+          : error.message);
+      } finally {
+        busy = false;
+        buttons.forEach(button => { button.disabled = false; });
+        showState();
+      }
+    }
+
+    function openShared(nextMode) {
+      if (busy || dialog.open) return;
+      mode = nextMode;
+      $("shared-heading").textContent = mode === "save" ? "공동 저장" : "저장 기록";
+      message(accessCode ? "불러오는 중…" : "편집자에게 공유된 코드로 연결하세요.");
+      showState();
+      dialog.showModal();
+      if (!accessCode) {
+        codeInput.focus();
+        return;
+      }
+      perform(async () => {
+        if (mode === "history") await fetchHistory(true);
+        else {
+          if (!sharedDirty || newest) receiveLatest(await rpc("load"));
+          saveMessage();
+          if (!newest) nameInput.focus();
+        }
+      });
+    }
+
+    $("shared-save").addEventListener("click", () => openShared("save"));
+    $("shared-history").addEventListener("click", () => openShared("history"));
+    $("shared-tools").hidden = false;
+    connectForm.addEventListener("submit", event => {
+      event.preventDefault();
+      perform(async () => {
+        const code = codeInput.value.trim();
+        message("공동 저장소에 연결하는 중…");
+        const latest = await rpc("load", {}, code);
+        accessCode = code;
+        codeInput.value = "";
+        receiveLatest(latest);
+        showState();
+        if (mode === "history") await fetchHistory(true);
+        else {
+          saveMessage();
+          if (!newest) nameInput.focus();
+        }
+      });
+    });
+    saveForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const editor = nameInput.value.trim();
+      if (!editor) {
+        message("편집자 이름을 입력해 주세요.");
+        nameInput.focus();
+        return;
+      }
+      perform(async () => {
+        if (!sharedDirty && sharedRevision > 0) {
+          message("저장할 변경이 없습니다.");
+          return;
+        }
+        const payload = JSON.stringify(state);
+        if (retry?.payload !== payload || retry.editor !== editor || retry.revision !== sharedRevision) {
+          retry = { id:crypto.randomUUID(), payload, editor, revision:sharedRevision };
+        }
+        message("공동 저장 중…");
+        const result = await rpc("save", {
+          base_revision:sharedRevision, save_id:retry.id, editor_name:editor, payload:JSON.parse(payload)
+        });
+        if (result.status === "conflict") {
+          newest = await rpc("load");
+          saveMessage();
+          return;
+        }
+        if (!["saved","unchanged"].includes(result.status)) throw new Error("저장 결과를 확인하지 못했습니다.");
+        sharedRevision = result.revision;
+        sharedDirty = false;
+        retry = null;
+        persistDraft();
+        nameInput.value = "";
+        dialog.close();
+        say(result.status === "saved" ? editor + " 님이 공동 저장했습니다." : "저장할 변경이 없습니다.");
+      });
+    });
+    more.addEventListener("click", () => perform(() => fetchHistory(false)));
+    reloadButton.addEventListener("click", () => perform(async () => {
+      const latest = await rpc("load");
+      downloadEditor();
+      applyLatest(latest);
+      showState();
+      message("내 초안을 내려받고 공동 최신본을 열었습니다.");
+    }));
+    dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
+    dialog.addEventListener("close", () => {
+      codeInput.value = "";
+      nameInput.value = "";
+    });
+    dialog.querySelector('form[method="dialog"]').addEventListener("submit", event => {
+      if (busy) event.preventDefault();
+
+    });
+  }
 
   refreshPens();
   showFeedFields();
