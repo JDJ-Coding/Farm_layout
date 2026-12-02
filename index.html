@@ -279,6 +279,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .app-dialog textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .memo-help { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+#photo-preview { display: block; width: 100%; height: min(36dvh, 300px); object-fit: contain; margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; background: #edf3ee; }
+.photo-actions { display: grid; gap: 8px; margin-top: 12px; }
+#photo-message { min-height: 1.5em; }
 .png-choices { display: grid; gap: 7px; margin-top: 12px; }
 .png-choices button { text-align: left; }
 .pen-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
@@ -505,6 +508,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   <div class="png-choices" id="png-choices"></div>
   <p class="hint" id="png-parts-status" role="status"></p>
   <form class="dialog-actions" method="dialog"><button type="submit">닫기</button></form>
+</dialog>
+<dialog class="app-dialog" id="photo-dialog" aria-labelledby="photo-heading">
+  <h2 id="photo-heading">사진에 저장</h2>
+  <p class="hint" id="photo-help"></p>
+  <img id="photo-preview" alt="저장할 배치도 이미지">
+  <div class="photo-actions">
+    <button class="primary" id="photo-share" type="button">사진에 저장·공유</button>
+    <button id="photo-download" type="button">파일로 다운로드</button>
+  </div>
+  <p class="hint" id="photo-message" role="status"></p>
+  <form class="dialog-actions" method="dialog"><button id="photo-close" type="submit">닫기</button></form>
 </dialog>
 <dialog class="app-dialog" id="shared-dialog" aria-labelledby="shared-heading">
   <h2 id="shared-heading">저장</h2>
@@ -2409,12 +2423,73 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
     return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
   }
 
+  const photoDialog = $("photo-dialog");
+  let photoFile = null;
+  let photoUrl = "";
+  let photoSharing = false;
+
+  function showPhotoExport(file) {
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoFile = file;
+    photoUrl = URL.createObjectURL(file);
+    $("photo-preview").src = photoUrl;
+    let shareable = false;
+    try { shareable = Boolean(navigator.share && navigator.canShare?.({ files:[file] })); } catch {}
+    $("photo-share").hidden = !shareable;
+    $("photo-help").textContent = shareable
+      ? "아래 버튼으로 공유 창을 열고 ‘이미지 저장’을 선택하면 사진 앱에 저장됩니다."
+      : "이미지를 길게 눌러 사진에 저장하거나 파일로 내려받으세요.";
+    $("photo-message").textContent = "";
+    if (!photoDialog.open) photoDialog.showModal();
+  }
+
+  $("photo-share").addEventListener("click", async () => {
+    if (!photoFile || photoSharing) return;
+    photoSharing = true;
+    $("photo-share").disabled = true;
+    $("photo-download").disabled = true;
+    $("photo-close").disabled = true;
+    try {
+      // The ready-made File is shared directly from the tap to retain user activation.
+      await navigator.share({ files:[photoFile] });
+      $("photo-message").textContent = "공유 창 작업을 마쳤습니다.";
+    } catch (error) {
+      $("photo-message").textContent = error.name === "AbortError"
+        ? "공유를 취소했습니다. 다시 저장할 수 있습니다."
+        : "공유 창을 열지 못했습니다. 이미지를 길게 눌러 저장하거나 파일로 내려받으세요.";
+    } finally {
+      photoSharing = false;
+      $("photo-share").disabled = false;
+      $("photo-download").disabled = false;
+      $("photo-close").disabled = false;
+    }
+  });
+  $("photo-download").addEventListener("click", () => {
+    if (!photoFile || photoSharing) return;
+    download(photoFile, photoFile.name);
+    $("photo-message").textContent = "파일 다운로드를 시작했습니다.";
+  });
+  photoDialog.addEventListener("cancel", event => { if (photoSharing) event.preventDefault(); });
+  photoDialog.addEventListener("close", () => {
+    $("photo-preview").removeAttribute("src");
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = "";
+    photoFile = null;
+  });
+
   function downloadPng(output, name) {
     output.toBlob(blob => {
       if (!blob) {
         const message = "PNG를 만들지 못했습니다. 다시 시도해 주세요.";
         say(message);
         if ($("png-parts-dialog").open) $("png-parts-status").textContent = message;
+        return;
+      }
+      const mobile = window.matchMedia("(max-width: 770px)").matches
+        || /iPhone|iPad|iPod/.test(navigator.userAgent)
+        || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (mobile) {
+        showPhotoExport(new File([blob], name, { type:"image/png" }));
         return;
       }
       download(blob, name);
@@ -2868,6 +2943,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</script>
   const setMobileLayout = () => {
     const mobile = narrowScreen.matches;
     $("feed-legend").open = !mobile;
+    $("save-png").lastChild.textContent = mobile ? "사진·이미지 저장" : "PNG 이미지 저장";
     setEditorsOpen(false);
     const menu = $("mobile-menu");
     $("shared-history").hidden = !sharedEnabled;
